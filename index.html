@@ -766,7 +766,7 @@
       const mapNikah = N => [['Menikah', N('Menikah')], ['Lajang', N('Lajang')], ['Janda atau duda', N('Janda') + N('Duda')], ['Lainnya atau belum diisi', N('Pisah Rumah') + N('Orang Tua Tunggal') + N('Cerai Sipil') + N('Kosong')]];
       const mapData = G => [['NIK', G('NIK valid'), G('Jumlah data (NIK & No. KK)')], ['Nomor kartu keluarga', G('No. KK valid'), G('Jumlah data (NIK & No. KK)')], ['Surat baptis', G('Surat baptis valid'), G('Jumlah data surat baptis')]];
       const porsi = q => Math.abs(q - .5) < .05 ? 'Separuh' : q >= .2 && q < .25 ? 'Hampir seperempat' : q >= .25 && q < .3 ? 'Sekitar seperempat' : q >= .3 && q < 1 / 3 ? 'Hampir sepertiga' : pc(q);
-      const PW = { pendidikan: {}, pekerjaan: {}, nikah: {}, data: {} };
+      const PW = { umur: {}, gender: {}, pendidikan: {}, pekerjaan: {}, nikah: {}, data: {} };
       function rinci() {
         const w = W[sel], pakai = t => w && PW[t][w[0]], lab = t => pakai(t) ? 'Wilayah ' + w[0] : w ? `Seluruh paroki (data wilayah ${w[0]} belum diisi)` : 'Seluruh paroki';
         const G = t => k => +(PW[t][w[0]][k] || 0);
@@ -802,8 +802,8 @@
         $('wilL').innerHTML = W.map((q, i) => [q, i]).sort((a, b) => b[0][1][l5] - a[0][1][l5]).map(([q, i]) => { const c = q[1][l4] - q[1][0]; return `<button type="button" class="row" data-i="${i}" aria-pressed="${sel === i}"><span>${esc(q[0])}</span><span class="t"><i style="width:${q[1][l5] / m * 100}%"></i></span><b>${n(q[1][l5])}<small>${c < 0 ? 'turun' : 'naik'} ${Math.abs(c)} (${pc(Math.abs(c) / q[1][0], 1)})</small></b></button>` }).join('');
         $('umurP').textContent = nm + ', tahun ' + Y[l5] + '.'; $('genP').textContent = nm + ', tahun ' + Y[l5] + '.';
         const kosong = '<p class="note">Data untuk wilayah ini belum tersedia.</p>';
-        $('umurL').innerHTML = w.baru ? kosong : bars(D.umur.map((u, i) => [u, w[2][i]]), sum(w[2]));
-        $('genL').innerHTML = w.baru ? kosong : bars([['Wanita', w[4]], ['Pria', w[3]]], w[3] + w[4]);
+        $('umurL').innerHTML = w.baruU ? kosong : bars(D.umur.map((u, i) => [u, w[2][i]]), sum(w[2]));
+        $('genL').innerHTML = w.baruG ? kosong : bars([['Wanita', w[4]], ['Pria', w[3]]], w[3] + w[4]);
       }
       function rip() {
         const r = D.rip, m = Math.max(...r); $('ripH').textContent = n(sum(r)) + ' umat telah mendahului kita sejak ' + Y[0];
@@ -861,7 +861,7 @@
         if (ada('PENGUATAN ' + th)) sk.Penguatan.v[t] = [g('PENGUATAN ' + th, 'Laki-laki'), g('PENGUATAN ' + th, 'Perempuan')];
         const K = 'PERKAWINAN ' + th; if (ada(K)) { const kk = g(K, 'Katolik - Katolik'); sk.Perkawinan.v[t] = [kk, Object.keys(S[K]).filter(k => k !== '_' && k !== 'Katolik - Katolik').reduce((a, k) => a + g(K, k), 0)] }
       }
-      // Tab "Riwayat": blok UMAT PER WILAYAH (baris judul: Wilayah, 2021, 2022, ...), SAKRAMEN PER TAHUN, BERPULANG PER TAHUN, UMUR DAN GENDER PER WILAYAH.
+      // Tab "Riwayat": blok UMAT PER WILAYAH (baris judul: Wilayah, 2021, 2022, ...), SAKRAMEN PER TAHUN, BERPULANG PER TAHUN.
       // Daftar tahun situs diambil dari baris judul itu. Tahun baru = tambah kolom di blok wilayah dan baris di dua blok lainnya.
       // Angka tahun terakhir dari Sheet1 (BAPTIS <tahun>, DATA UMAT, ...) tetap diutamakan.
       const RIWAYAT_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTBbiaiL9fcT0ATeMlNVcoSha60aNcBgzLi9xF4-3y3CeXE7vudSpIw2gSileN4wwI64Vx5lkRPAgqF/pub?gid=101&single=true&output=csv';
@@ -870,7 +870,7 @@
         const sk = D.sakramen, isi = {};
         for (const r of rows) {
           const l = (r[0] || '').trim(); if (!l) continue;
-          if (/^(UMAT PER WILAYAH|SAKRAMEN PER TAHUN|BERPULANG PER TAHUN|UMUR DAN GENDER PER WILAYAH)$/.test(l)) { b = l; isi[b] = isi[b] || []; continue }
+          if (/^(UMAT PER WILAYAH|SAKRAMEN PER TAHUN|BERPULANG PER TAHUN)$/.test(l)) { b = l; isi[b] = isi[b] || []; continue }
           if (b) isi[b].push(r)
         }
         // Tahun dari baris judul blok wilayah; hanya kolom yang ada angkanya.
@@ -889,7 +889,7 @@
             if (daftar.length) {
               const baru = daftar.map(r => {
                 const nm = r[0].trim(), lama = W.find(w => w[0] === nm);
-                const w = lama ? lama.slice() : Object.assign([nm, ny.map(() => 0), D.umur.map(() => 0), 0, 0, 0], { baru: true });
+                const w = lama ? lama.slice() : Object.assign([nm, ny.map(() => 0), D.umur.map(() => 0), 0, 0, 0], { baruU: true, baruG: true });
                 w[1] = w[1].slice(); kol.forEach(([y, c], i) => { const q = num(r[c]); if (q != null) w[1][i] = q }); return w
               });
               W.splice(0, W.length, ...baru); if (sel >= W.length) sel = -1
@@ -904,26 +904,19 @@
           const i = Y.indexOf(num(r[0])), q = num(r[1]); if (i < 0 || q == null) continue; D.rip[i] = q;
           if (i === Y.length - 1) { const m = String(r[2] || '').match(/sampai\s+(\d{1,2}\s+[A-Za-z]+)/i); D.ripSampai = m ? m[1] : '' }
         }
-        // Blok UMUR DAN GENDER PER WILAYAH: Wilayah | 6 kelompok umur | Pria | Wanita, dicocokkan dengan nama wilayah.
-        const ug = isi['UMUR DAN GENDER PER WILAYAH'] || [], hu = ug.findIndex(r => (r[0] || '').trim() === 'Wilayah');
-        if (hu >= 0) {
-          const dt = {};
-          for (const r of ug.slice(hu + 1)) { const nm = (r[0] || '').trim(); if (!nm || /^total$/i.test(nm)) break; const v = r.slice(1, 9).map(num); if (v.every(x => x != null)) dt[nm] = v }
-          W.forEach(w => { const v = dt[w[0]]; if (v) { w[2] = v.slice(0, 6); w[3] = v[6]; w[4] = v[7]; delete w.baru } else { w[2] = D.umur.map(() => 0); w[3] = w[4] = 0; w.baru = true } })
-        }
         hitungAll()
       }
       // Tab "Per Wilayah": blok PENDIDIKAN / PEKERJAAN / STATUS NIKAH / KELENGKAPAN DATA PER WILAYAH,
       // baris judul "Kategori | nama wilayah ...", satu baris per kategori. Kolom wilayah yang kosong diabaikan.
       const PW_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTBbiaiL9fcT0ATeMlNVcoSha60aNcBgzLi9xF4-3y3CeXE7vudSpIw2gSileN4wwI64Vx5lkRPAgqF/pub?gid=102&single=true&output=csv';
       function terapPW(rows) {
-        const BL = { 'PENDIDIKAN PER WILAYAH': 'pendidikan', 'PEKERJAAN PER WILAYAH': 'pekerjaan', 'STATUS NIKAH PER WILAYAH': 'nikah', 'KELENGKAPAN DATA PER WILAYAH': 'data' };
+        const BL = { 'KELOMPOK UMUR PER WILAYAH': 'umur', 'GENDER PER WILAYAH': 'gender', 'PENDIDIKAN PER WILAYAH': 'pendidikan', 'PEKERJAAN PER WILAYAH': 'pekerjaan', 'STATUS NIKAH PER WILAYAH': 'nikah', 'KELENGKAPAN DATA PER WILAYAH': 'data' };
         const num = x => { const t = String(x || '').trim(); if (!t) return null; const q = +t.replace(/\./g, '').replace(',', '.'); return isNaN(q) ? null : q };
-        let t = '', kol = null, sel2 = {};
+        let t = '', kol = null, sel2 = {}; const ada = {};
         const simpan = () => { if (t) for (const [nm, o] of Object.entries(sel2)) if (Object.values(o).some(v => v != null)) { for (const k in o) if (o[k] == null) o[k] = 0; PW[t][nm] = o } };
         for (const r of rows) {
           const l = (r[0] || '').trim();
-          if (BL[l]) { simpan(); t = BL[l]; kol = null; sel2 = {}; continue }
+          if (BL[l]) { simpan(); t = BL[l]; ada[t] = 1; kol = null; sel2 = {}; continue }
           if (!t || !l) continue;
           if (l === 'Kategori') { kol = r.map((x, c) => [String(x || '').trim(), c]).filter(([x, c]) => c > 0 && x); kol.forEach(([x]) => sel2[x] = {}); continue }
           if (!kol || /^total$/i.test(l)) continue;
@@ -932,11 +925,17 @@
         simpan();
         // Kelengkapan dipakai hanya bila jumlah datanya terisi (> 0).
         for (const nm in PW.data) { const o = PW.data[nm]; if (!(o['Jumlah data (NIK & No. KK)'] > 0 && o['Jumlah data surat baptis'] > 0)) delete PW.data[nm] }
+        // Umur & gender per wilayah: bila bloknya ada, sheet menjadi satu-satunya sumber (wilayah tanpa isian = "belum tersedia").
+        const KU = ['Usia Dini (0-5)', 'Anak (6-10)', 'Remaja (11-14)', 'Orang Muda (15-35)', 'Orang Dewasa (36-60)', 'Usia Lanjut (60 ke atas)'];
+        if (ada.umur) W.forEach(w => { const o = PW.umur[w[0]]; w[2] = KU.map(k => o ? +o[k] || 0 : 0); if (o) delete w.baruU; else w.baruU = true });
+        if (ada.gender) W.forEach(w => { const o = PW.gender[w[0]]; w[3] = o ? +o.Pria || 0 : 0; w[4] = o ? +o.Wanita || 0 : 0; if (o) delete w.baruG; else w.baruG = true });
+        hitungAll()
       }
       const ambil = u => u ? fetch(u, { cache: 'no-store' }).then(r => { if (!r.ok) throw r.status; return r.text() }).then(csv) : Promise.reject('link kosong');
+      // Urutan: Riwayat (tahun & daftar wilayah) → Per Wilayah → Sheet1 (angka seluruh paroki terbaru).
       Promise.allSettled([ambil(RIWAYAT_CSV), ambil(SHEET_CSV), ambil(PW_CSV)]).then(([rw, s1, pw]) => {
-        if (pw.status === 'fulfilled') terapPW(pw.value); else if (PW_CSV) console.warn('Tab Per Wilayah tidak terbaca:', pw.reason);
         if (rw.status === 'fulfilled') terapRiwayat(rw.value); else if (RIWAYAT_CSV) console.warn('Tab Riwayat tidak terbaca, memakai angka bawaan:', rw.reason);
+        if (pw.status === 'fulfilled') terapPW(pw.value); else if (PW_CSV) console.warn('Tab Per Wilayah tidak terbaca:', pw.reason);
         if (s1.status === 'fulfilled') terap(s1.value); else if (SHEET_CSV) console.warn('Google Sheets tidak terbaca, memakai angka bawaan:', s1.reason);
         stat(); draw(); sak(); rip()
       });
