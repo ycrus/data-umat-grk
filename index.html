@@ -153,6 +153,7 @@ function rip(){const r=D.rip,m=Math.max(...r);$('ripH').textContent=n(sum(r))+' 
 rip();
 const pick=i=>{sel=sel===i?-1:i;draw()};
 
+function stat(){
 $('figs').innerHTML=[['Keluarga',D.keluarga],['Lingkungan',D.lingkungan],['Baptis tahun ini',sum(D.sakramen.Baptis.v[5])],['Perkawinan tahun ini',sum(D.sakramen.Perkawinan.v[5])]].map(f=>`<div><dt>${f[0]}</dt><dd class="big">${n(f[1])}</dd></div>`).join('');
 $('wil').innerHTML='<option value="-1">Seluruh paroki</option>'+W.map((w,i)=>`<option value="${i}">${esc(short(w))}</option>`).join('');
 $('links').innerHTML=[['ringkasan','Ringkasan'],['tren','Tren umat'],['wilayah','Wilayah'],['umur','Umur'],['gender','Gender'],['sakramen','Sakramen'],['berpulang','Berpulang'],['pendidikan','Pendidikan & pekerjaan'],['nikah','Status nikah'],['data','Kelengkapan data']].map(l=>`<a href="#${l[0]}">${l[1]}</a>`).join('');
@@ -162,12 +163,59 @@ $('seg').innerHTML=D.nikah.map((r,i)=>`<i style="flex:${r[1]};background:${nc[i]
 $('segL').innerHTML=D.nikah.map((r,i)=>`<li style="--c:${nc[i]}"><div class="big">${n(r[1])}</div>${r[0]}, ${pc(r[1]/nt)}</li>`).join('');
 $('full').innerHTML=D.data.map(r=>{const q=r[1]/r[2];return `<div><div class="big">${(Math.floor(q*1000)/10).toLocaleString('id-ID')}%</div><div class="bar"><i style="width:${q*100}%"></i></div><h3 style="margin:0">${r[0]}</h3>${n(r[2]-r[1])} data belum valid atau kosong</div>`}).join('');
 $('tgl').textContent=D.tanggal;
+}
+stat();
 $('wil').onchange=e=>{sel=+e.target.value;draw()};
 $('rose').onclick=e=>{const g=e.target.closest('[data-i]');if(g)pick(+g.dataset.i)};
 $('rose').onkeydown=e=>{const g=e.target.closest('[data-i]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(+g.dataset.i);$('rose').querySelector(`[data-i="${g.dataset.i}"]`).focus()}};
 $('wilL').onclick=e=>{const g=e.target.closest('[data-i]');if(g){pick(+g.dataset.i);$('wilL').querySelector(`[data-i="${g.dataset.i}"]`).focus()}};
 $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;sak();$('tabs').querySelector(`[data-t="${tab}"]`).focus()}};
 draw();sak();const ro=new ResizeObserver(line);ro.observe($('line'));
+
+// Muat angka terbaru dari Google Sheets "Data Grafik" (Sheet1: judul bagian di kolom A, rincian di kolom B, angka di kolom C).
+// Isi SHEET_CSV dengan link "Publish to web" format CSV. Jika gagal, angka di atas tetap dipakai.
+const SHEET_CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vTBbiaiL9fcT0ATeMlNVcoSha60aNcBgzLi9xF4-3y3CeXE7vudSpIw2gSileN4wwI64Vx5lkRPAgqF/pub?gid=0&single=true&output=csv';
+const HEAD=/^(DATA UMAT|DATA TERITORI GEREJA|GENDER|KELOMPOK UMUR|AGAMA|STATUS [A-Z ]+|GOLONGAN DARAH|SUKU|DIFABILITAS|PEKERJAAN|PENDIDIKAN|DATA SAKRAMEN|(BAPTIS|KOMUNI|PENGUATAN|PERKAWINAN)( DENGAN PROTESTAN)? \d{4}|UMAT BELUM [A-Z]+|JANDA DUDA|USIA PERKAWINAN|TANGGAL)$/;
+function csv(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+ if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+ else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=''}else f+=c}
+ if(f||row.length){row.push(f);out.push(row)}return out}
+function terap(rows){const S={};let h='';
+ for(const r of rows){const c=r.map(x=>x.trim()).filter(Boolean),l=c[0]||'',v=c.length>1?c[c.length-1]:'';if(!l)continue;
+  if(HEAD.test(l)){h=l;S[h]={_:v};continue}if(h)S[h][l]=v}
+ const g=(sec,k)=>{const x=S[sec]&&S[sec][k];const q=x==null?NaN:+String(x).replace(/\./g,'').replace(',','.');return isNaN(q)?0:q};
+ const ada=sec=>!!S[sec];
+ if(S.TANGGAL&&S.TANGGAL._)D.tanggal=S.TANGGAL._;
+ if(ada('DATA TERITORI GEREJA'))D.lingkungan=g('DATA TERITORI GEREJA','lingkungan');
+ if(ada('DATA UMAT')){D.pindah=g('DATA UMAT','MIGRASI DOMISILI');all[1][5]=g('DATA UMAT','UMAT')}
+ if(ada('GENDER')){all[3]=g('GENDER','Pria');all[4]=g('GENDER','Wanita')}
+ if(ada('KELOMPOK UMUR'))all[2]=['Usia Dini (0-5)','Anak (6-10)','Remaja (11-14)','Orang Muda (15-35)','Orang Dewasa (36-60)','Usia Lanjut (60 ke atas)'].map(k=>g('KELOMPOK UMUR',k));
+ if(ada('PENDIDIKAN')){const P=k=>g('PENDIDIKAN',k);D.pendidikan=[['KB/TK',P('KB/TK')],['SD',P('SD')],['SMP',P('SLTP/SMP')],['SMA',P('SLTA/SMA')],['D1–D4',P('D1')+P('D2')+P('D3')+P('D4')],['S1',P('S1')],['S2–S3',P('S2')+P('S3')],['Lainnya',P('Lain-Lain')+P('Non Formal')+P('SLB')],['Belum diisi',P('Kosong')]]}
+ if(ada('PEKERJAAN')){const nm={'Pelajar / Mahasiswa':'Pelajar/mahasiswa','Mengurus Rumah Tangga':'Mengurus rumah tangga','Karyawan Swasta':'Karyawan swasta','Belum / Tidak Bekerja':'Belum/tidak bekerja','Petani / Pekebun':'Petani/pekebun'};
+  D.pekerjaan=Object.keys(S.PEKERJAAN).filter(k=>k!=='_'&&k!=='Lain-lain'&&k!=='Kosong').map(k=>[nm[k]||k,g('PEKERJAAN',k)]).sort((a,b)=>b[1]-a[1]).slice(0,10)}
+ if(ada('STATUS NIKAH')){const N=k=>g('STATUS NIKAH',k);D.nikah=[['Menikah',N('Menikah')],['Lajang',N('Lajang')],['Janda atau duda',N('Janda')+N('Duda')],['Lainnya atau belum diisi',N('Pisah Rumah')+N('Orang Tua Tunggal')+N('Cerai Sipil')+N('Kosong')]]}
+ const th=Y[5],sk=D.sakramen;
+ if(ada('BAPTIS '+th))sk.Baptis.v[5]=[g('BAPTIS '+th,'Anak ( < 7 Tahun)'),g('BAPTIS '+th,'Dewasa ( >= 7 Tahun)')];
+ if(ada('KOMUNI '+th))sk['Komuni pertama'].v[5]=[g('KOMUNI '+th,'Laki-laki'),g('KOMUNI '+th,'Perempuan')];
+ if(ada('PENGUATAN '+th))sk.Penguatan.v[5]=[g('PENGUATAN '+th,'Laki-laki'),g('PENGUATAN '+th,'Perempuan')];
+ const K='PERKAWINAN '+th;if(ada(K)){const kk=g(K,'Katolik - Katolik');sk.Perkawinan.v[5]=[kk,Object.keys(S[K]).filter(k=>k!=='_'&&k!=='Katolik - Katolik').reduce((a,k)=>a+g(K,k),0)]}
+ stat();draw();sak()}
+// Tab "Riwayat": blok UMAT PER WILAYAH (2021–2026), SAKRAMEN PER TAHUN (2021–2025), BERPULANG PER TAHUN.
+// Isi RIWAYAT_CSV dengan link "Publish to web" CSV untuk tab Riwayat. Angka 2026 dari Sheet1 tetap diutamakan.
+const RIWAYAT_CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vTBbiaiL9fcT0ATeMlNVcoSha60aNcBgzLi9xF4-3y3CeXE7vudSpIw2gSileN4wwI64Vx5lkRPAgqF/pub?gid=101&single=true&output=csv';
+function terapRiwayat(rows){let b='';const num=x=>{const q=+String(x||'').trim().replace(/\./g,'').replace(',','.');return isNaN(q)?null:q};
+ const sk=D.sakramen,ok=a=>a.every(x=>x!=null);
+ for(const r of rows){const l=(r[0]||'').trim();if(!l)continue;
+  if(/^(UMAT PER WILAYAH|SAKRAMEN PER TAHUN|BERPULANG PER TAHUN)$/.test(l)){b=l;continue}
+  if(b==='UMAT PER WILAYAH'){const w=W.find(w=>w[0]===l),v=r.slice(1,7).map(num);if(w&&ok(v))w[1]=v}
+  else{const i=Y.indexOf(num(l));if(i<0)continue;const v=r.slice(1,9).map(num);
+   if(b==='SAKRAMEN PER TAHUN'&&ok(v)){sk.Baptis.v[i]=[v[0],v[1]];sk['Komuni pertama'].v[i]=[v[2],v[3]];sk.Penguatan.v[i]=[v[4],v[5]];sk.Perkawinan.v[i]=[v[6],v[7]]}
+   if(b==='BERPULANG PER TAHUN'&&v[0]!=null)D.rip[i]=v[0]}}
+ all[1]=add(w=>w[1]);rip()}
+const ambil=u=>u?fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(csv):Promise.reject('link kosong');
+Promise.allSettled([ambil(RIWAYAT_CSV),ambil(SHEET_CSV)]).then(([rw,s1])=>{
+ if(rw.status==='fulfilled')terapRiwayat(rw.value);else if(RIWAYAT_CSV)console.warn('Tab Riwayat tidak terbaca, memakai angka bawaan:',rw.reason);
+ if(s1.status==='fulfilled')terap(s1.value);else{if(SHEET_CSV)console.warn('Google Sheets tidak terbaca, memakai angka bawaan:',s1.reason);if(rw.status==='fulfilled'){stat();draw();sak()}}});
 }
 </script>
 </body>
