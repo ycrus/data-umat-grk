@@ -841,7 +841,7 @@
         if (ada('PENGUATAN ' + th)) sk.Penguatan.v[t] = [g('PENGUATAN ' + th, 'Laki-laki'), g('PENGUATAN ' + th, 'Perempuan')];
         const K = 'PERKAWINAN ' + th; if (ada(K)) { const kk = g(K, 'Katolik - Katolik'); sk.Perkawinan.v[t] = [kk, Object.keys(S[K]).filter(k => k !== '_' && k !== 'Katolik - Katolik').reduce((a, k) => a + g(K, k), 0)] }
       }
-      // Tab "Riwayat": blok UMAT PER WILAYAH (baris judul: Wilayah, 2021, 2022, ...), SAKRAMEN PER TAHUN, BERPULANG PER TAHUN.
+      // Tab "Riwayat": blok UMAT PER WILAYAH (baris judul: Wilayah, 2021, 2022, ...), SAKRAMEN PER TAHUN, BERPULANG PER TAHUN, UMUR DAN GENDER PER WILAYAH.
       // Daftar tahun situs diambil dari baris judul itu. Tahun baru = tambah kolom di blok wilayah dan baris di dua blok lainnya.
       // Angka tahun terakhir dari Sheet1 (BAPTIS <tahun>, DATA UMAT, ...) tetap diutamakan.
       const RIWAYAT_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTBbiaiL9fcT0ATeMlNVcoSha60aNcBgzLi9xF4-3y3CeXE7vudSpIw2gSileN4wwI64Vx5lkRPAgqF/pub?gid=101&single=true&output=csv';
@@ -850,7 +850,7 @@
         const sk = D.sakramen, isi = {};
         for (const r of rows) {
           const l = (r[0] || '').trim(); if (!l) continue;
-          if (/^(UMAT PER WILAYAH|SAKRAMEN PER TAHUN|BERPULANG PER TAHUN)$/.test(l)) { b = l; isi[b] = isi[b] || []; continue }
+          if (/^(UMAT PER WILAYAH|SAKRAMEN PER TAHUN|BERPULANG PER TAHUN|UMUR DAN GENDER PER WILAYAH)$/.test(l)) { b = l; isi[b] = isi[b] || []; continue }
           if (b) isi[b].push(r)
         }
         // Tahun dari baris judul blok wilayah; hanya kolom yang ada angkanya.
@@ -883,6 +883,13 @@
         for (const r of isi['BERPULANG PER TAHUN'] || []) {
           const i = Y.indexOf(num(r[0])), q = num(r[1]); if (i < 0 || q == null) continue; D.rip[i] = q;
           if (i === Y.length - 1) { const m = String(r[2] || '').match(/sampai\s+(\d{1,2}\s+[A-Za-z]+)/i); D.ripSampai = m ? m[1] : '' }
+        }
+        // Blok UMUR DAN GENDER PER WILAYAH: Wilayah | 6 kelompok umur | Pria | Wanita, dicocokkan dengan nama wilayah.
+        const ug = isi['UMUR DAN GENDER PER WILAYAH'] || [], hu = ug.findIndex(r => (r[0] || '').trim() === 'Wilayah');
+        if (hu >= 0) {
+          const dt = {};
+          for (const r of ug.slice(hu + 1)) { const nm = (r[0] || '').trim(); if (!nm || /^total$/i.test(nm)) break; const v = r.slice(1, 9).map(num); if (v.every(x => x != null)) dt[nm] = v }
+          W.forEach(w => { const v = dt[w[0]]; if (v) { w[2] = v.slice(0, 6); w[3] = v[6]; w[4] = v[7]; delete w.baru } else { w[2] = D.umur.map(() => 0); w[3] = w[4] = 0; w.baru = true } })
         }
         hitungAll()
       }
