@@ -723,7 +723,7 @@
       };
 
       const $ = i => document.getElementById(i), n = x => x.toLocaleString('id-ID'), pc = (x, d = 0) => (x * 100).toLocaleString('id-ID', { maximumFractionDigits: d }) + '%', sum = a => a.reduce((x, y) => x + y, 0);
-      const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), W = D.wilayah, short = w => w[0].split(' ').pop();
+      const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), W = D.wilayah, short = w => w[0], santo = w => w[0].split(' ').slice(0, -1).join(' ') || w[0], santoP = w => { const t = santo(w), k = t.split(' '); return t.length > 14 && k.length > 1 ? k.slice(0, -1).map(x => x[0] + '.').join(' ') + ' ' + k.pop() : t }, tempat = w => w[0].split(' ').pop();
       // Y = daftar tahun. Dibaca ulang dari baris judul tab Riwayat (Wilayah, 2021, 2022, ...). Tahun terakhir = tahun berjalan (angka sementara).
       let Y = [2021, 2022, 2023, 2024, 2025, 2026];
       const L = () => Y.length - 1, P = () => Y.length - 2, tglP = () => D.tanggal.replace(/\s+\d{4}$/, '');
@@ -739,7 +739,7 @@
         const k = (184 ** 2 - 52 ** 2) / Math.max(...W.map(w => w[1][L()])), gl = ['#f4bd4f', '#f08ba6', '#7fcbe0'], pt = (r, a) => (200 + r * Math.sin(a)).toFixed(1) + ' ' + (200 - r * Math.cos(a)).toFixed(1);
         $('rose').innerHTML = '<circle cx="200" cy="200" r="196" fill="#4a0a21" stroke="#a14a6b" stroke-width="3"/>' + W.map((w, i) => {
           const st = 2 * Math.PI / W.length, a = i * st - st * .477, b = a + st * .954, m = (a + b) / 2, r = Math.sqrt(52 ** 2 + k * w[1][L()]), l = r - 24 - 18 * Math.abs(Math.sin(m)), x = 200 + l * Math.sin(m), y = 200 - l * Math.cos(m);
-          return `<g role="button" tabindex="0" data-i="${i}" aria-pressed="${sel === i}" aria-label="${esc(w[0])}, ${n(w[1][L()])} umat" opacity="${sel < 0 || sel === i ? 1 : .5}"><path d="M${pt(52, a)}L${pt(r, a)}A${r} ${r} 0 0 1 ${pt(r, b)}L${pt(52, b)}A52 52 0 0 0 ${pt(52, a)}Z" fill="${gl[i % 3]}" stroke="#4a0a21" stroke-width="2"/><text x="${x}" y="${y}" font-size="13">${esc(short(w))}</text><text x="${x}" y="${y + 18}" font-size="17">${n(w[1][L()])}</text></g>`
+          return `<g role="button" tabindex="0" data-i="${i}" aria-pressed="${sel === i}" aria-label="${esc(w[0])}, ${n(w[1][L()])} umat" opacity="${sel < 0 || sel === i ? 1 : .5}"><path d="M${pt(52, a)}L${pt(r, a)}A${r} ${r} 0 0 1 ${pt(r, b)}L${pt(52, b)}A52 52 0 0 0 ${pt(52, a)}Z" fill="${gl[i % 3]}" stroke="#4a0a21" stroke-width="2"/><text x="${x}" y="${y - 8}" font-size="12">${esc(santoP(w))}</text><text x="${x}" y="${y + 5}" font-size="10.5" font-weight="600" opacity=".75">${esc(tempat(w))}</text><text x="${x}" y="${y + 22}" font-size="17">${n(w[1][L()])}</text></g>`
         }).join('')
           + `<circle cx="200" cy="200" r="46" fill="#fff"/><text x="200" y="204" font-size="25">${n((W[sel] || all)[1][L()])}</text><text x="200" y="222" font-size="13">umat</text>`
       }
