@@ -12,17 +12,45 @@
     href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Marcellus&display=swap">
   <style>
     /* Ide: jendela mawar gereja, satu kaca = satu wilayah (daftar dari tab Riwayat). Merah anggur dominan, biru kaca pendamping, emas aksen. */
+    /* Warna dasar untuk Safari/iOS lama (tanpa light-dark(), sebelum iOS 17.5). */
     :root {
       color-scheme: light dark;
-      --bg: light-dark(#fff, #1b0d13);
-      --ink: light-dark(#2a0f1a, #f8eaf0);
-      --soft: light-dark(#6d5560, #c9aeb9);
-      --line: light-dark(#ecdfe4, #422733);
-      --tint: light-dark(#faf1f4, #26131b);
+      --bg: #fff;
+      --ink: #2a0f1a;
+      --soft: #6d5560;
+      --line: #ecdfe4;
+      --tint: #faf1f4;
       --wine: #6b1233;
-      --a: light-dark(#a3214f, #d9567f);
-      --b: light-dark(#1d7fa3, #2f93b8);
-      --on: #fff
+      --a: #a3214f;
+      --b: #1d7fa3;
+      --on: #fff;
+      --on2: #fff
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1b0d13;
+        --ink: #f8eaf0;
+        --soft: #c9aeb9;
+        --line: #422733;
+        --tint: #26131b;
+        --a: #d9567f;
+        --b: #2f93b8;
+        --on2: #1b0d13
+      }
+    }
+
+    @supports (color: light-dark(#000, #fff)) {
+      :root {
+        --bg: light-dark(#fff, #1b0d13);
+        --ink: light-dark(#2a0f1a, #f8eaf0);
+        --soft: light-dark(#6d5560, #c9aeb9);
+        --line: light-dark(#ecdfe4, #422733);
+        --tint: light-dark(#faf1f4, #26131b);
+        --a: light-dark(#a3214f, #d9567f);
+        --b: light-dark(#1d7fa3, #2f93b8);
+        --on2: light-dark(#fff, #1b0d13)
+      }
     }
 
     :root[data-theme=light] {
@@ -171,6 +199,15 @@
 </head>
 
 <body>
+  <script>
+    // Tampilkan galat di layar (ES5, agar tetap jalan di browser lama) supaya penyebabnya terlihat di screenshot.
+    window.onerror = function (m, s, l, c) {
+      var d = document.getElementById('galat');
+      if (!d) { d = document.createElement('div'); d.id = 'galat'; d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff3cd;color:#3a2a00;font:13px/1.4 system-ui,sans-serif;white-space:pre-wrap;padding:10px 12px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.35)'; (document.body || document.documentElement).appendChild(d) }
+      d.textContent += 'Galat: ' + m + ' (baris ' + l + ':' + c + ') | ' + navigator.userAgent + '\n';
+    };
+    if (window.Promise && !Promise.allSettled) Promise.allSettled = function (ps) { return Promise.all(ps.map(function (p) { return Promise.resolve(p).then(function (v) { return { status: 'fulfilled', value: v } }, function (r) { return { status: 'rejected', reason: r } }) })) };
+  </script>
   <style>
     .hero {
       background: var(--wine);
@@ -453,7 +490,7 @@
 
       .tabs [aria-pressed=true] {
         background: var(--a);
-        color: light-dark(#fff, #1b0d13)
+        color: var(--on2)
       }
 
       .cols {
@@ -766,6 +803,7 @@
       }
 
       function sak() {
+        $('cols').style.gridTemplateColumns = $('yrs').style.gridTemplateColumns = `repeat(${Y.length}, minmax(0, 1fr))`;
         const s = D.sakramen[tab], m = Math.max(...s.v.map(sum));
         $('tabs').innerHTML = Object.keys(D.sakramen).map(t => `<button type="button" data-t="${t}" aria-pressed="${t === tab}">${t}</button>`).join('');
         $('key').innerHTML = s.k.map(k => `<span>${k}</span>`).join('');
@@ -841,7 +879,7 @@
       $('rose').onkeydown = e => { const g = e.target.closest('[data-i]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(+g.dataset.i); $('rose').querySelector(`[data-i="${g.dataset.i}"]`).focus() } };
       $('wilL').onclick = e => { const g = e.target.closest('[data-i]'); if (g) { pick(+g.dataset.i); $('wilL').querySelector(`[data-i="${g.dataset.i}"]`).focus() } };
       $('tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; sak(); $('tabs').querySelector(`[data-t="${tab}"]`).focus() } };
-      draw(); sak(); const ro = new ResizeObserver(line); ro.observe($('line'));
+      draw(); sak(); if (window.ResizeObserver) new ResizeObserver(() => line()).observe($('line')); else window.addEventListener('resize', () => line());
 
       // Muat angka terbaru dari Google Sheets "Data Grafik" (Sheet1: judul bagian di kolom A, rincian di kolom B, angka di kolom C).
       // Isi SHEET_CSV dengan link "Publish to web" format CSV. Jika gagal, angka di atas tetap dipakai.
