@@ -578,12 +578,12 @@
       <div class="in two">
         <div>
           <h2>Pendidikan</h2>
-          <p class="lead">Seluruh paroki, jumlah umat menurut pendidikan yang tercatat.</p>
+          <p class="lead" id="didikP"></p>
           <div id="didik"></div>
         </div>
         <div id="pekerjaan">
           <h2>Pekerjaan</h2>
-          <p class="lead">Seluruh paroki, sepuluh isian terbanyak selain “Lain-lain”.</p>
+          <p class="lead" id="kerjaP"></p>
           <div id="kerja"></div>
         </div>
       </div>
@@ -639,8 +639,8 @@
     </style>
     <section class="band tint" id="nikah">
       <div class="in">
-        <h2>Separuh umat berstatus menikah</h2>
-        <p class="lead">Seluruh paroki, semua umur.</p>
+        <h2 id="nikahH"></h2>
+        <p class="lead" id="nikahP"></p>
         <div class="seg" id="seg"></div>
         <ul id="segL"></ul>
       </div>
@@ -679,9 +679,8 @@
     </style>
     <section class="band" id="data">
       <div class="in">
-        <h2>Hampir seperempat data surat baptis perlu dilengkapi</h2>
-        <p class="lead">Data yang sudah valid di sistem umat. Punya surat baptis yang belum tercatat? Hubungi ketua
-          lingkungan atau sekretariat paroki.</p>
+        <h2 id="dataH"></h2>
+        <p class="lead"><span id="dataP"></span> Data yang sudah valid di sistem umat. Punya surat baptis yang belum tercatat? Hubungi ketua lingkungan atau sekretariat paroki.</p>
         <div class="full" id="full"></div>
       </div>
     </section>
@@ -760,9 +759,38 @@
         $('sakN').textContent = s.n || ''
       }
 
+      // Pendidikan, pekerjaan, status nikah, kelengkapan: per wilayah bila kolomnya di tab "Per Wilayah" sudah diisi.
+      const NMK = { 'Pelajar / Mahasiswa': 'Pelajar/mahasiswa', 'Mengurus Rumah Tangga': 'Mengurus rumah tangga', 'Karyawan Swasta': 'Karyawan swasta', 'Belum / Tidak Bekerja': 'Belum/tidak bekerja', 'Petani / Pekebun': 'Petani/pekebun' };
+      const mapPend = P => [['KB/TK', P('KB/TK')], ['SD', P('SD')], ['SMP', P('SLTP/SMP')], ['SMA', P('SLTA/SMA')], ['D1–D4', P('D1') + P('D2') + P('D3') + P('D4')], ['S1', P('S1')], ['S2–S3', P('S2') + P('S3')], ['Lainnya', P('Lain-Lain') + P('Non Formal') + P('SLB')], ['Belum diisi', P('Kosong')]];
+      const mapKerja = (ks, G) => ks.filter(k => k !== '_' && k !== 'Lain-lain' && k !== 'Kosong').map(k => [NMK[k] || k, G(k)]).filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const mapNikah = N => [['Menikah', N('Menikah')], ['Lajang', N('Lajang')], ['Janda atau duda', N('Janda') + N('Duda')], ['Lainnya atau belum diisi', N('Pisah Rumah') + N('Orang Tua Tunggal') + N('Cerai Sipil') + N('Kosong')]];
+      const mapData = G => [['NIK', G('NIK valid'), G('Jumlah data (NIK & No. KK)')], ['Nomor kartu keluarga', G('No. KK valid'), G('Jumlah data (NIK & No. KK)')], ['Surat baptis', G('Surat baptis valid'), G('Jumlah data surat baptis')]];
+      const porsi = q => Math.abs(q - .5) < .05 ? 'Separuh' : q >= .2 && q < .25 ? 'Hampir seperempat' : q >= .25 && q < .3 ? 'Sekitar seperempat' : q >= .3 && q < 1 / 3 ? 'Hampir sepertiga' : pc(q);
+      const PW = { pendidikan: {}, pekerjaan: {}, nikah: {}, data: {} };
+      function rinci() {
+        const w = W[sel], pakai = t => w && PW[t][w[0]], lab = t => pakai(t) ? 'Wilayah ' + w[0] : w ? `Seluruh paroki (data wilayah ${w[0]} belum diisi)` : 'Seluruh paroki';
+        const G = t => k => +(PW[t][w[0]][k] || 0);
+        const pend = pakai('pendidikan') ? mapPend(G('pendidikan')) : D.pendidikan;
+        const kerja = pakai('pekerjaan') ? mapKerja(Object.keys(PW.pekerjaan[w[0]]), G('pekerjaan')) : D.pekerjaan;
+        const nikah = pakai('nikah') ? mapNikah(G('nikah')) : D.nikah;
+        const data = pakai('data') ? mapData(G('data')) : D.data;
+        $('didikP').textContent = lab('pendidikan') + ', jumlah umat menurut pendidikan yang tercatat.';
+        $('kerjaP').textContent = lab('pekerjaan') + ', sepuluh isian terbanyak selain “Lain-lain”.';
+        $('nikahP').textContent = lab('nikah') + ', semua umur.';
+        $('dataP').textContent = lab('data') + '.';
+        $('didik').innerHTML = bars(pend, sum(pend.map(r => r[1]))); $('kerja').innerHTML = bars(kerja);
+        const nt = sum(nikah.map(r => r[1])), nc = ['var(--a)', 'var(--b)', '#c98a12', '#8b7680'];
+        $('nikahH').textContent = porsi(nikah[0][1] / nt) + ' umat berstatus menikah';
+        $('seg').innerHTML = nikah.map((r, i) => `<i style="flex:${r[1]};background:${nc[i]}"></i>`).join('');
+        $('segL').innerHTML = nikah.map((r, i) => `<li style="--c:${nc[i]}"><div class="big">${n(r[1])}</div>${r[0]}, ${pc(r[1] / nt)}</li>`).join('');
+        const kur = data.map(r => [r[0], 1 - r[1] / r[2]]).sort((a, b) => b[1] - a[1])[0];
+        $('dataH').textContent = porsi(kur[1]) + ' data ' + kur[0].toLowerCase() + ' perlu dilengkapi';
+        $('full').innerHTML = data.map(r => { const q = r[1] / r[2]; return `<div><div class="big">${(Math.floor(q * 1000) / 10).toLocaleString('id-ID')}%</div><div class="bar"><i style="width:${q * 100}%"></i></div><h3 style="margin:0">${r[0]}</h3>${n(r[2] - r[1])} data belum valid atau kosong</div>` }).join('');
+      }
+
       function draw() {
         const w = W[sel] || all, v = w[1], l5 = L(), l4 = P(), d = v[l4] - v[0], nm = sel < 0 ? 'Seluruh paroki' : 'Wilayah ' + w[0];
-        rose(); line(); $('wil').value = sel;
+        rose(); line(); rinci(); $('wil').value = sel;
         $('trenH').textContent = (sel < 0 ? 'Umat' : short(w)) + (d < 0 ? ' berkurang ' : ' bertambah ') + pc(Math.abs(d) / v[0], 1) + ' dalam ' + kata(Y[l4] - Y[0]) + ' tahun';
         $('trenP').textContent = `${nm}, dari ${n(v[0])} umat pada ${Y[0]} menjadi ${n(v[l4])} pada ${Y[l4]}.`;
         $('trenN').textContent = `Angka ${Y[l5]} per ${tglP()}, dari laporan yang berbeda dengan ${Y[0]}–${Y[l4]}, sehingga garisnya dibuat putus-putus. Sumbu tegak tidak dimulai dari nol.`;
@@ -789,11 +817,6 @@
         $('figs').innerHTML = [['Keluarga', D.keluarga], ['Lingkungan', D.lingkungan], ['Baptis tahun ini', sum(D.sakramen.Baptis.v[L()])], ['Perkawinan tahun ini', sum(D.sakramen.Perkawinan.v[L()])]].map(f => `<div><dt>${f[0]}</dt><dd class="big">${n(f[1])}</dd></div>`).join('');
         $('wil').innerHTML = '<option value="-1">Seluruh paroki</option>' + W.map((w, i) => `<option value="${i}">${esc(short(w))}</option>`).join('');
         $('links').innerHTML = [['ringkasan', 'Ringkasan'], ['tren', 'Tren umat'], ['wilayah', 'Wilayah'], ['umur', 'Umur'], ['gender', 'Gender'], ['sakramen', 'Sakramen'], ['berpulang', 'Berpulang'], ['pendidikan', 'Pendidikan & pekerjaan'], ['nikah', 'Status nikah'], ['data', 'Kelengkapan data']].map(l => `<a href="#${l[0]}">${l[1]}</a>`).join('');
-        $('didik').innerHTML = bars(D.pendidikan, sum(D.pendidikan.map(r => r[1]))); $('kerja').innerHTML = bars(D.pekerjaan);
-        const nt = sum(D.nikah.map(r => r[1])), nc = ['var(--a)', 'var(--b)', '#c98a12', '#8b7680'];
-        $('seg').innerHTML = D.nikah.map((r, i) => `<i style="flex:${r[1]};background:${nc[i]}"></i>`).join('');
-        $('segL').innerHTML = D.nikah.map((r, i) => `<li style="--c:${nc[i]}"><div class="big">${n(r[1])}</div>${r[0]}, ${pc(r[1] / nt)}</li>`).join('');
-        $('full').innerHTML = D.data.map(r => { const q = r[1] / r[2]; return `<div><div class="big">${(Math.floor(q * 1000) / 10).toLocaleString('id-ID')}%</div><div class="bar"><i style="width:${q * 100}%"></i></div><h3 style="margin:0">${r[0]}</h3>${n(r[2] - r[1])} data belum valid atau kosong</div>` }).join('');
         $('tgl').textContent = D.tanggal;
       }
       stat();
@@ -829,12 +852,9 @@
         if (ada('DATA UMAT')) { D.pindah = g('DATA UMAT', 'MIGRASI DOMISILI'); all[1][L()] = g('DATA UMAT', 'UMAT') }
         if (ada('GENDER')) { all[3] = g('GENDER', 'Pria'); all[4] = g('GENDER', 'Wanita') }
         if (ada('KELOMPOK UMUR')) all[2] = ['Usia Dini (0-5)', 'Anak (6-10)', 'Remaja (11-14)', 'Orang Muda (15-35)', 'Orang Dewasa (36-60)', 'Usia Lanjut (60 ke atas)'].map(k => g('KELOMPOK UMUR', k));
-        if (ada('PENDIDIKAN')) { const P = k => g('PENDIDIKAN', k); D.pendidikan = [['KB/TK', P('KB/TK')], ['SD', P('SD')], ['SMP', P('SLTP/SMP')], ['SMA', P('SLTA/SMA')], ['D1–D4', P('D1') + P('D2') + P('D3') + P('D4')], ['S1', P('S1')], ['S2–S3', P('S2') + P('S3')], ['Lainnya', P('Lain-Lain') + P('Non Formal') + P('SLB')], ['Belum diisi', P('Kosong')]] }
-        if (ada('PEKERJAAN')) {
-          const nm = { 'Pelajar / Mahasiswa': 'Pelajar/mahasiswa', 'Mengurus Rumah Tangga': 'Mengurus rumah tangga', 'Karyawan Swasta': 'Karyawan swasta', 'Belum / Tidak Bekerja': 'Belum/tidak bekerja', 'Petani / Pekebun': 'Petani/pekebun' };
-          D.pekerjaan = Object.keys(S.PEKERJAAN).filter(k => k !== '_' && k !== 'Lain-lain' && k !== 'Kosong').map(k => [nm[k] || k, g('PEKERJAAN', k)]).sort((a, b) => b[1] - a[1]).slice(0, 10)
-        }
-        if (ada('STATUS NIKAH')) { const N = k => g('STATUS NIKAH', k); D.nikah = [['Menikah', N('Menikah')], ['Lajang', N('Lajang')], ['Janda atau duda', N('Janda') + N('Duda')], ['Lainnya atau belum diisi', N('Pisah Rumah') + N('Orang Tua Tunggal') + N('Cerai Sipil') + N('Kosong')]] }
+        if (ada('PENDIDIKAN')) D.pendidikan = mapPend(k => g('PENDIDIKAN', k));
+        if (ada('PEKERJAAN')) D.pekerjaan = mapKerja(Object.keys(S.PEKERJAAN), k => g('PEKERJAAN', k));
+        if (ada('STATUS NIKAH')) D.nikah = mapNikah(k => g('STATUS NIKAH', k));
         const th = Y[L()], t = L(), sk = D.sakramen;
         if (ada('BAPTIS ' + th)) sk.Baptis.v[t] = [g('BAPTIS ' + th, 'Anak ( < 7 Tahun)'), g('BAPTIS ' + th, 'Dewasa ( >= 7 Tahun)')];
         if (ada('KOMUNI ' + th)) sk['Komuni pertama'].v[t] = [g('KOMUNI ' + th, 'Laki-laki'), g('KOMUNI ' + th, 'Perempuan')];
@@ -893,8 +913,29 @@
         }
         hitungAll()
       }
+      // Tab "Per Wilayah": blok PENDIDIKAN / PEKERJAAN / STATUS NIKAH / KELENGKAPAN DATA PER WILAYAH,
+      // baris judul "Kategori | nama wilayah ...", satu baris per kategori. Kolom wilayah yang kosong diabaikan.
+      const PW_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTBbiaiL9fcT0ATeMlNVcoSha60aNcBgzLi9xF4-3y3CeXE7vudSpIw2gSileN4wwI64Vx5lkRPAgqF/pub?gid=102&single=true&output=csv';
+      function terapPW(rows) {
+        const BL = { 'PENDIDIKAN PER WILAYAH': 'pendidikan', 'PEKERJAAN PER WILAYAH': 'pekerjaan', 'STATUS NIKAH PER WILAYAH': 'nikah', 'KELENGKAPAN DATA PER WILAYAH': 'data' };
+        const num = x => { const t = String(x || '').trim(); if (!t) return null; const q = +t.replace(/\./g, '').replace(',', '.'); return isNaN(q) ? null : q };
+        let t = '', kol = null, sel2 = {};
+        const simpan = () => { if (t) for (const [nm, o] of Object.entries(sel2)) if (Object.values(o).some(v => v != null)) { for (const k in o) if (o[k] == null) o[k] = 0; PW[t][nm] = o } };
+        for (const r of rows) {
+          const l = (r[0] || '').trim();
+          if (BL[l]) { simpan(); t = BL[l]; kol = null; sel2 = {}; continue }
+          if (!t || !l) continue;
+          if (l === 'Kategori') { kol = r.map((x, c) => [String(x || '').trim(), c]).filter(([x, c]) => c > 0 && x); kol.forEach(([x]) => sel2[x] = {}); continue }
+          if (!kol || /^total$/i.test(l)) continue;
+          kol.forEach(([x, c]) => sel2[x][l] = num(r[c]))
+        }
+        simpan();
+        // Kelengkapan dipakai hanya bila jumlah datanya terisi (> 0).
+        for (const nm in PW.data) { const o = PW.data[nm]; if (!(o['Jumlah data (NIK & No. KK)'] > 0 && o['Jumlah data surat baptis'] > 0)) delete PW.data[nm] }
+      }
       const ambil = u => u ? fetch(u, { cache: 'no-store' }).then(r => { if (!r.ok) throw r.status; return r.text() }).then(csv) : Promise.reject('link kosong');
-      Promise.allSettled([ambil(RIWAYAT_CSV), ambil(SHEET_CSV)]).then(([rw, s1]) => {
+      Promise.allSettled([ambil(RIWAYAT_CSV), ambil(SHEET_CSV), ambil(PW_CSV)]).then(([rw, s1, pw]) => {
+        if (pw.status === 'fulfilled') terapPW(pw.value); else if (PW_CSV) console.warn('Tab Per Wilayah tidak terbaca:', pw.reason);
         if (rw.status === 'fulfilled') terapRiwayat(rw.value); else if (RIWAYAT_CSV) console.warn('Tab Riwayat tidak terbaca, memakai angka bawaan:', rw.reason);
         if (s1.status === 'fulfilled') terap(s1.value); else if (SHEET_CSV) console.warn('Google Sheets tidak terbaca, memakai angka bawaan:', s1.reason);
         stat(); draw(); sak(); rip()
