@@ -359,8 +359,7 @@
       <div class="in">
         <h2 id="trenH"></h2>
         <p class="lead" id="trenP"></p><svg id="line" role="img"></svg>
-        <p class="note">Angka 2026 per 19 Desember, dari laporan yang berbeda dengan 2021–2025, sehingga garisnya dibuat
-          putus-putus. Sumbu tegak tidak dimulai dari nol.</p>
+        <p class="note" id="trenN"></p>
       </div>
     </section>
 
@@ -399,8 +398,8 @@
     </style>
     <section class="band tint" id="wilayah">
       <div class="in">
-        <h2>Wanteyan dan Ngrundul paling banyak berkurang</h2>
-        <p class="lead">Jumlah umat per wilayah tahun 2026, dengan perubahan dari 2021 ke 2025.</p>
+        <h2 id="wilH">Umat per wilayah</h2>
+        <p class="lead" id="wilP"></p>
         <div id="wilL"></div>
       </div>
     </section>
@@ -528,7 +527,7 @@
     <section class="band tint" id="sakramen">
       <div class="in">
         <h2>Sakramen dari tahun ke tahun</h2>
-        <p class="lead">Seluruh paroki. Angka 2026 sampai 19 Desember.</p>
+        <p class="lead" id="sakP"></p>
         <div class="tabs" id="tabs"></div>
         <div class="key" id="key"></div>
         <div class="cols" id="cols"></div>
@@ -698,7 +697,7 @@
     {
       // DATA: nanti diganti dengan angka dari Google Sheets; nama bagian mengikuti nama tab.
       const D = {
-        tanggal: '19 Desember 2026', keluarga: 1551, lingkungan: 43, pindah: 28,
+        tanggal: '19 Desember 2026', ripSampai: '22 Desember', keluarga: 1551, lingkungan: 43, pindah: 28,
         wilayah: [ // nama, umat 2021-2026, umur x6, pria, wanita, meninggal
           ['Petrus Pokoh', [512, 513, 494, 493, 491, 506], [14, 24, 29, 132, 189, 118], 243, 263, 44],
           ['Yusuf Somokaton', [389, 396, 395, 388, 366, 338], [11, 23, 17, 76, 117, 94], 154, 184, 36],
@@ -724,26 +723,30 @@
       };
 
       const $ = i => document.getElementById(i), n = x => x.toLocaleString('id-ID'), pc = (x, d = 0) => (x * 100).toLocaleString('id-ID', { maximumFractionDigits: d }) + '%', sum = a => a.reduce((x, y) => x + y, 0);
-      const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), Y = [2021, 2022, 2023, 2024, 2025, 2026], W = D.wilayah, short = w => w[0].split(' ').pop();
+      const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), W = D.wilayah, short = w => w[0].split(' ').pop();
+      // Y = daftar tahun. Dibaca ulang dari baris judul tab Riwayat (Wilayah, 2021, 2022, ...). Tahun terakhir = tahun berjalan (angka sementara).
+      let Y = [2021, 2022, 2023, 2024, 2025, 2026];
+      const L = () => Y.length - 1, P = () => Y.length - 2, tglP = () => D.tanggal.replace(/\s+\d{4}$/, '');
+      const kata = x => ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh'][x] || String(x);
       const add = f => W.map(f).reduce((a, b) => a.map((x, i) => x + b[i]));
       const all = ['Seluruh paroki', add(w => w[1]), add(w => w[2]), sum(W.map(w => w[3])), sum(W.map(w => w[4])), sum(W.map(w => w[5]))];
       let sel = -1, tab = 'Baptis';
       const bars = (rows, tot) => { const m = Math.max(...rows.map(r => r[1])); return rows.map(r => `<div class="row"><span>${esc(r[0])}</span><span class="t"><i style="width:${r[1] / m * 100}%"></i></span><b>${n(r[1])}${tot ? `<small>${pc(r[1] / tot, r[1] / tot < .01 ? 1 : 0)}</small>` : ''}</b></div>`).join('') };
 
       function rose() {
-        const k = (184 ** 2 - 52 ** 2) / Math.max(...W.map(w => w[1][5])), gl = ['#f4bd4f', '#f08ba6', '#7fcbe0'], pt = (r, a) => (200 + r * Math.sin(a)).toFixed(1) + ' ' + (200 - r * Math.cos(a)).toFixed(1);
+        const k = (184 ** 2 - 52 ** 2) / Math.max(...W.map(w => w[1][L()])), gl = ['#f4bd4f', '#f08ba6', '#7fcbe0'], pt = (r, a) => (200 + r * Math.sin(a)).toFixed(1) + ' ' + (200 - r * Math.cos(a)).toFixed(1);
         $('rose').innerHTML = '<circle cx="200" cy="200" r="196" fill="#4a0a21" stroke="#a14a6b" stroke-width="3"/>' + W.map((w, i) => {
-          const a = i * 2 * Math.PI / 9 - .333, b = a + .666, m = (a + b) / 2, r = Math.sqrt(52 ** 2 + k * w[1][5]), l = r - 24 - 18 * Math.abs(Math.sin(m)), x = 200 + l * Math.sin(m), y = 200 - l * Math.cos(m);
-          return `<g role="button" tabindex="0" data-i="${i}" aria-pressed="${sel === i}" aria-label="${esc(w[0])}, ${n(w[1][5])} umat" opacity="${sel < 0 || sel === i ? 1 : .5}"><path d="M${pt(52, a)}L${pt(r, a)}A${r} ${r} 0 0 1 ${pt(r, b)}L${pt(52, b)}A52 52 0 0 0 ${pt(52, a)}Z" fill="${gl[i % 3]}" stroke="#4a0a21" stroke-width="2"/><text x="${x}" y="${y}" font-size="13">${esc(short(w))}</text><text x="${x}" y="${y + 18}" font-size="17">${n(w[1][5])}</text></g>`
+          const a = i * 2 * Math.PI / 9 - .333, b = a + .666, m = (a + b) / 2, r = Math.sqrt(52 ** 2 + k * w[1][L()]), l = r - 24 - 18 * Math.abs(Math.sin(m)), x = 200 + l * Math.sin(m), y = 200 - l * Math.cos(m);
+          return `<g role="button" tabindex="0" data-i="${i}" aria-pressed="${sel === i}" aria-label="${esc(w[0])}, ${n(w[1][L()])} umat" opacity="${sel < 0 || sel === i ? 1 : .5}"><path d="M${pt(52, a)}L${pt(r, a)}A${r} ${r} 0 0 1 ${pt(r, b)}L${pt(52, b)}A52 52 0 0 0 ${pt(52, a)}Z" fill="${gl[i % 3]}" stroke="#4a0a21" stroke-width="2"/><text x="${x}" y="${y}" font-size="13">${esc(short(w))}</text><text x="${x}" y="${y + 18}" font-size="17">${n(w[1][L()])}</text></g>`
         }).join('')
-          + `<circle cx="200" cy="200" r="46" fill="#fff"/><text x="200" y="204" font-size="25">${n((W[sel] || all)[1][5])}</text><text x="200" y="222" font-size="13">umat</text>`
+          + `<circle cx="200" cy="200" r="46" fill="#fff"/><text x="200" y="204" font-size="25">${n((W[sel] || all)[1][L()])}</text><text x="200" y="222" font-size="13">umat</text>`
       }
 
       function line() {
-        const s = $('line'), v = (W[sel] || all)[1], w = s.clientWidth || 600, h = 300, lo = Math.min(...v), hi = Math.max(...v), pad = (hi - lo) * .35 || 10, x = i => 36 + i * (w - 72) / 5, y = q => 248 - (q - lo + pad) / (hi - lo + 2 * pad) * 210;
+        const s = $('line'), v = (W[sel] || all)[1], w = s.clientWidth || 600, h = 300, lo = Math.min(...v), hi = Math.max(...v), pad = (hi - lo) * .35 || 10, l5 = L(), l4 = P(), x = i => 36 + i * (w - 72) / l5, y = q => 248 - (q - lo + pad) / (hi - lo + 2 * pad) * 210;
         s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('aria-label', 'Jumlah umat: ' + v.map((q, i) => Y[i] + ' ' + n(q)).join(', '));
         const p = v.map((q, i) => x(i) + ' ' + y(q));
-        s.innerHTML = `<path d="M0 258H${w}" stroke="var(--line)" stroke-width="1.5"/><path d="M${p.slice(0, 5).join('L')}L${x(4)} 258L${x(0)} 258Z" fill="var(--a)" opacity=".1"/><path d="M${p.slice(0, 5).join('L')}" fill="none" stroke="var(--a)" stroke-width="3" stroke-linejoin="round"/><path d="M${p[4]}L${p[5]}" stroke="var(--a)" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/>` + v.map((q, i) => `<circle cx="${x(i)}" cy="${y(q)}" r="6" fill="${i < 5 ? 'var(--a)' : 'var(--bg)'}" stroke="${i < 5 ? 'var(--bg)' : 'var(--a)'}" stroke-width="${i < 5 ? 2 : 3}"/><text x="${x(i)}" y="${y(q) - 16}" text-anchor="middle">${n(q)}</text><text class="x" x="${x(i)}" y="284" text-anchor="middle">${Y[i]}</text>`).join('')
+        s.innerHTML = `<path d="M0 258H${w}" stroke="var(--line)" stroke-width="1.5"/><path d="M${p.slice(0, l5).join('L')}L${x(l4)} 258L${x(0)} 258Z" fill="var(--a)" opacity=".1"/><path d="M${p.slice(0, l5).join('L')}" fill="none" stroke="var(--a)" stroke-width="3" stroke-linejoin="round"/><path d="M${p[l4]}L${p[l5]}" stroke="var(--a)" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/>` + v.map((q, i) => `<circle cx="${x(i)}" cy="${y(q)}" r="6" fill="${i < l5 ? 'var(--a)' : 'var(--bg)'}" stroke="${i < l5 ? 'var(--bg)' : 'var(--a)'}" stroke-width="${i < l5 ? 2 : 3}"/><text x="${x(i)}" y="${y(q) - 16}" text-anchor="middle">${n(q)}</text><text class="x" x="${x(i)}" y="284" text-anchor="middle">${Y[i]}</text>`).join('')
       }
 
       function sak() {
@@ -756,25 +759,30 @@
       }
 
       function draw() {
-        const w = W[sel] || all, v = w[1], d = v[4] - v[0], nm = sel < 0 ? 'Seluruh paroki' : 'Wilayah ' + w[0];
+        const w = W[sel] || all, v = w[1], l5 = L(), l4 = P(), d = v[l4] - v[0], nm = sel < 0 ? 'Seluruh paroki' : 'Wilayah ' + w[0];
         rose(); line(); $('wil').value = sel;
-        $('trenH').textContent = (sel < 0 ? 'Umat' : short(w)) + (d < 0 ? ' berkurang ' : ' bertambah ') + pc(Math.abs(d) / v[0], 1) + ' dalam empat tahun';
-        $('trenP').textContent = `${nm}, dari ${n(v[0])} umat pada 2021 menjadi ${n(v[4])} pada 2025.`;
-        const m = Math.max(...W.map(q => q[1][5]));
-        $('wilL').innerHTML = W.map((q, i) => [q, i]).sort((a, b) => b[0][1][5] - a[0][1][5]).map(([q, i]) => { const c = q[1][4] - q[1][0]; return `<button type="button" class="row" data-i="${i}" aria-pressed="${sel === i}"><span>${esc(q[0])}</span><span class="t"><i style="width:${q[1][5] / m * 100}%"></i></span><b>${n(q[1][5])}<small>${c < 0 ? 'turun' : 'naik'} ${Math.abs(c)} (${pc(Math.abs(c) / q[1][0], 1)})</small></b></button>` }).join('');
-        $('umurP').textContent = nm + ', tahun 2026.'; $('umurL').innerHTML = bars(D.umur.map((u, i) => [u, w[2][i]]), sum(w[2]));
-        $('genP').textContent = nm + ', tahun 2026.'; $('genL').innerHTML = bars([['Wanita', w[4]], ['Pria', w[3]]], w[3] + w[4]);
+        $('trenH').textContent = (sel < 0 ? 'Umat' : short(w)) + (d < 0 ? ' berkurang ' : ' bertambah ') + pc(Math.abs(d) / v[0], 1) + ' dalam ' + kata(Y[l4] - Y[0]) + ' tahun';
+        $('trenP').textContent = `${nm}, dari ${n(v[0])} umat pada ${Y[0]} menjadi ${n(v[l4])} pada ${Y[l4]}.`;
+        $('trenN').textContent = `Angka ${Y[l5]} per ${tglP()}, dari laporan yang berbeda dengan ${Y[0]}–${Y[l4]}, sehingga garisnya dibuat putus-putus. Sumbu tegak tidak dimulai dari nol.`;
+        $('wilP').textContent = `Jumlah umat per wilayah tahun ${Y[l5]}, dengan perubahan dari ${Y[0]} ke ${Y[l4]}.`;
+        const turun = W.map(q => [q, (q[1][l4] - q[1][0]) / q[1][0]]).filter(q => q[1] < 0).sort((a, b) => a[1] - b[1]);
+        $('wilH').textContent = turun.length > 1 ? `${short(turun[0][0])} dan ${short(turun[1][0])} paling banyak berkurang` : 'Umat per wilayah';
+        $('sakP').textContent = `Seluruh paroki. Angka ${Y[l5]} sampai ${tglP()}.`;
+        const m = Math.max(...W.map(q => q[1][l5]));
+        $('wilL').innerHTML = W.map((q, i) => [q, i]).sort((a, b) => b[0][1][l5] - a[0][1][l5]).map(([q, i]) => { const c = q[1][l4] - q[1][0]; return `<button type="button" class="row" data-i="${i}" aria-pressed="${sel === i}"><span>${esc(q[0])}</span><span class="t"><i style="width:${q[1][l5] / m * 100}%"></i></span><b>${n(q[1][l5])}<small>${c < 0 ? 'turun' : 'naik'} ${Math.abs(c)} (${pc(Math.abs(c) / q[1][0], 1)})</small></b></button>` }).join('');
+        $('umurP').textContent = nm + ', tahun ' + Y[l5] + '.'; $('umurL').innerHTML = bars(D.umur.map((u, i) => [u, w[2][i]]), sum(w[2]));
+        $('genP').textContent = nm + ', tahun ' + Y[l5] + '.'; $('genL').innerHTML = bars([['Wanita', w[4]], ['Pria', w[3]]], w[3] + w[4]);
       }
       function rip() {
-        const r = D.rip, m = Math.max(...r); $('ripH').textContent = n(sum(r)) + ' umat telah mendahului kita sejak 2021';
-        $('ripP').textContent = 'Seluruh paroki, menurut tanggal kematian. Angka 2026 sampai 22 Desember.';
+        const r = D.rip, m = Math.max(...r); $('ripH').textContent = n(sum(r)) + ' umat telah mendahului kita sejak ' + Y[0];
+        $('ripP').textContent = `Seluruh paroki, menurut tanggal kematian. Angka ${Y[L()]} sampai ${D.ripSampai || tglP()}.`;
         $('ripC').innerHTML = '<div style="display:flex;gap:10px;align-items:flex-end;height:200px">' + r.map((q, i) => `<div style="flex:1;text-align:center"><b>${q}</b><div style="height:${q / m * 150}px;background:#f4bd4f;border-radius:4px 4px 0 0;margin-top:4px"></div><small>${Y[i]}</small></div>`).join('') + '</div>'
       }
       rip();
       const pick = i => { sel = sel === i ? -1 : i; draw() };
 
       function stat() {
-        $('figs').innerHTML = [['Keluarga', D.keluarga], ['Lingkungan', D.lingkungan], ['Baptis tahun ini', sum(D.sakramen.Baptis.v[5])], ['Perkawinan tahun ini', sum(D.sakramen.Perkawinan.v[5])]].map(f => `<div><dt>${f[0]}</dt><dd class="big">${n(f[1])}</dd></div>`).join('');
+        $('figs').innerHTML = [['Keluarga', D.keluarga], ['Lingkungan', D.lingkungan], ['Baptis tahun ini', sum(D.sakramen.Baptis.v[L()])], ['Perkawinan tahun ini', sum(D.sakramen.Perkawinan.v[L()])]].map(f => `<div><dt>${f[0]}</dt><dd class="big">${n(f[1])}</dd></div>`).join('');
         $('wil').innerHTML = '<option value="-1">Seluruh paroki</option>' + W.map((w, i) => `<option value="${i}">${esc(short(w))}</option>`).join('');
         $('links').innerHTML = [['ringkasan', 'Ringkasan'], ['tren', 'Tren umat'], ['wilayah', 'Wilayah'], ['umur', 'Umur'], ['gender', 'Gender'], ['sakramen', 'Sakramen'], ['berpulang', 'Berpulang'], ['pendidikan', 'Pendidikan & pekerjaan'], ['nikah', 'Status nikah'], ['data', 'Kelengkapan data']].map(l => `<a href="#${l[0]}">${l[1]}</a>`).join('');
         $('didik').innerHTML = bars(D.pendidikan, sum(D.pendidikan.map(r => r[1]))); $('kerja').innerHTML = bars(D.pekerjaan);
@@ -814,7 +822,7 @@
         const ada = sec => !!S[sec];
         if (S.TANGGAL && S.TANGGAL._) D.tanggal = S.TANGGAL._;
         if (ada('DATA TERITORI GEREJA')) D.lingkungan = g('DATA TERITORI GEREJA', 'lingkungan');
-        if (ada('DATA UMAT')) { D.pindah = g('DATA UMAT', 'MIGRASI DOMISILI'); all[1][5] = g('DATA UMAT', 'UMAT') }
+        if (ada('DATA UMAT')) { D.pindah = g('DATA UMAT', 'MIGRASI DOMISILI'); all[1][L()] = g('DATA UMAT', 'UMAT') }
         if (ada('GENDER')) { all[3] = g('GENDER', 'Pria'); all[4] = g('GENDER', 'Wanita') }
         if (ada('KELOMPOK UMUR')) all[2] = ['Usia Dini (0-5)', 'Anak (6-10)', 'Remaja (11-14)', 'Orang Muda (15-35)', 'Orang Dewasa (36-60)', 'Usia Lanjut (60 ke atas)'].map(k => g('KELOMPOK UMUR', k));
         if (ada('PENDIDIKAN')) { const P = k => g('PENDIDIKAN', k); D.pendidikan = [['KB/TK', P('KB/TK')], ['SD', P('SD')], ['SMP', P('SLTP/SMP')], ['SMA', P('SLTA/SMA')], ['D1–D4', P('D1') + P('D2') + P('D3') + P('D4')], ['S1', P('S1')], ['S2–S3', P('S2') + P('S3')], ['Lainnya', P('Lain-Lain') + P('Non Formal') + P('SLB')], ['Belum diisi', P('Kosong')]] }
@@ -823,35 +831,52 @@
           D.pekerjaan = Object.keys(S.PEKERJAAN).filter(k => k !== '_' && k !== 'Lain-lain' && k !== 'Kosong').map(k => [nm[k] || k, g('PEKERJAAN', k)]).sort((a, b) => b[1] - a[1]).slice(0, 10)
         }
         if (ada('STATUS NIKAH')) { const N = k => g('STATUS NIKAH', k); D.nikah = [['Menikah', N('Menikah')], ['Lajang', N('Lajang')], ['Janda atau duda', N('Janda') + N('Duda')], ['Lainnya atau belum diisi', N('Pisah Rumah') + N('Orang Tua Tunggal') + N('Cerai Sipil') + N('Kosong')]] }
-        const th = Y[5], sk = D.sakramen;
-        if (ada('BAPTIS ' + th)) sk.Baptis.v[5] = [g('BAPTIS ' + th, 'Anak ( < 7 Tahun)'), g('BAPTIS ' + th, 'Dewasa ( >= 7 Tahun)')];
-        if (ada('KOMUNI ' + th)) sk['Komuni pertama'].v[5] = [g('KOMUNI ' + th, 'Laki-laki'), g('KOMUNI ' + th, 'Perempuan')];
-        if (ada('PENGUATAN ' + th)) sk.Penguatan.v[5] = [g('PENGUATAN ' + th, 'Laki-laki'), g('PENGUATAN ' + th, 'Perempuan')];
-        const K = 'PERKAWINAN ' + th; if (ada(K)) { const kk = g(K, 'Katolik - Katolik'); sk.Perkawinan.v[5] = [kk, Object.keys(S[K]).filter(k => k !== '_' && k !== 'Katolik - Katolik').reduce((a, k) => a + g(K, k), 0)] }
-        stat(); draw(); sak()
+        const th = Y[L()], t = L(), sk = D.sakramen;
+        if (ada('BAPTIS ' + th)) sk.Baptis.v[t] = [g('BAPTIS ' + th, 'Anak ( < 7 Tahun)'), g('BAPTIS ' + th, 'Dewasa ( >= 7 Tahun)')];
+        if (ada('KOMUNI ' + th)) sk['Komuni pertama'].v[t] = [g('KOMUNI ' + th, 'Laki-laki'), g('KOMUNI ' + th, 'Perempuan')];
+        if (ada('PENGUATAN ' + th)) sk.Penguatan.v[t] = [g('PENGUATAN ' + th, 'Laki-laki'), g('PENGUATAN ' + th, 'Perempuan')];
+        const K = 'PERKAWINAN ' + th; if (ada(K)) { const kk = g(K, 'Katolik - Katolik'); sk.Perkawinan.v[t] = [kk, Object.keys(S[K]).filter(k => k !== '_' && k !== 'Katolik - Katolik').reduce((a, k) => a + g(K, k), 0)] }
       }
-      // Tab "Riwayat": blok UMAT PER WILAYAH (2021–2026), SAKRAMEN PER TAHUN (2021–2025), BERPULANG PER TAHUN.
-      // Isi RIWAYAT_CSV dengan link "Publish to web" CSV untuk tab Riwayat. Angka 2026 dari Sheet1 tetap diutamakan.
+      // Tab "Riwayat": blok UMAT PER WILAYAH (baris judul: Wilayah, 2021, 2022, ...), SAKRAMEN PER TAHUN, BERPULANG PER TAHUN.
+      // Daftar tahun situs diambil dari baris judul itu. Tahun baru = tambah kolom di blok wilayah dan baris di dua blok lainnya.
+      // Angka tahun terakhir dari Sheet1 (BAPTIS <tahun>, DATA UMAT, ...) tetap diutamakan.
       const RIWAYAT_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTBbiaiL9fcT0ATeMlNVcoSha60aNcBgzLi9xF4-3y3CeXE7vudSpIw2gSileN4wwI64Vx5lkRPAgqF/pub?gid=101&single=true&output=csv';
       function terapRiwayat(rows) {
-        let b = ''; const num = x => { const q = +String(x || '').trim().replace(/\./g, '').replace(',', '.'); return isNaN(q) ? null : q };
-        const sk = D.sakramen, ok = a => a.every(x => x != null);
+        let b = ''; const num = x => { const t = String(x || '').trim(); if (!t) return null; const q = +t.replace(/\./g, '').replace(',', '.'); return isNaN(q) ? null : q };
+        const sk = D.sakramen, isi = {};
         for (const r of rows) {
           const l = (r[0] || '').trim(); if (!l) continue;
-          if (/^(UMAT PER WILAYAH|SAKRAMEN PER TAHUN|BERPULANG PER TAHUN)$/.test(l)) { b = l; continue }
-          if (b === 'UMAT PER WILAYAH') { const w = W.find(w => w[0] === l), v = r.slice(1, 7).map(num); if (w && ok(v)) w[1] = v }
-          else {
-            const i = Y.indexOf(num(l)); if (i < 0) continue; const v = r.slice(1, 9).map(num);
-            if (b === 'SAKRAMEN PER TAHUN' && ok(v)) { sk.Baptis.v[i] = [v[0], v[1]]; sk['Komuni pertama'].v[i] = [v[2], v[3]]; sk.Penguatan.v[i] = [v[4], v[5]]; sk.Perkawinan.v[i] = [v[6], v[7]] }
-            if (b === 'BERPULANG PER TAHUN' && v[0] != null) D.rip[i] = v[0]
+          if (/^(UMAT PER WILAYAH|SAKRAMEN PER TAHUN|BERPULANG PER TAHUN)$/.test(l)) { b = l; isi[b] = isi[b] || []; continue }
+          if (b) isi[b].push(r)
+        }
+        // Tahun dari baris judul blok wilayah; hanya kolom yang ada angkanya.
+        const uw = isi['UMAT PER WILAYAH'] || [], hj = uw.find(r => (r[0] || '').trim() === 'Wilayah');
+        if (hj) {
+          const kol = hj.map((x, c) => [num(x), c]).filter(([y, c]) => c > 0 && y > 1900 && y < 2200 && uw.some(r => r !== hj && num(r[c]) != null));
+          const ny = kol.map(k => k[0]);
+          if (ny.length >= 2 && ny.every((y, i) => !i || y === ny[i - 1] + 1)) {
+            const ulang = (a, f) => ny.map(y => { const j = Y.indexOf(y); return j < 0 ? f() : a[j] });
+            W.forEach(w => w[1] = ulang(w[1], () => 0));
+            Object.values(sk).forEach(s => s.v = ulang(s.v, () => [0, 0]));
+            D.rip = ulang(D.rip, () => 0); Y = ny;
+            for (const r of uw) { const w = W.find(w => w[0] === (r[0] || '').trim()); if (w) kol.forEach(([y, c], i) => { const q = num(r[c]); if (q != null) w[1][i] = q }) }
           }
         }
-        all[1] = add(w => w[1]); rip()
+        for (const r of isi['SAKRAMEN PER TAHUN'] || []) {
+          const i = Y.indexOf(num(r[0])), v = r.slice(1, 9).map(num); if (i < 0 || !v.every(x => x != null)) continue;
+          sk.Baptis.v[i] = [v[0], v[1]]; sk['Komuni pertama'].v[i] = [v[2], v[3]]; sk.Penguatan.v[i] = [v[4], v[5]]; sk.Perkawinan.v[i] = [v[6], v[7]]
+        }
+        for (const r of isi['BERPULANG PER TAHUN'] || []) {
+          const i = Y.indexOf(num(r[0])), q = num(r[1]); if (i < 0 || q == null) continue; D.rip[i] = q;
+          if (i === Y.length - 1) { const m = String(r[2] || '').match(/sampai\s+(\d{1,2}\s+[A-Za-z]+)/i); D.ripSampai = m ? m[1] : '' }
+        }
+        all[1] = add(w => w[1])
       }
       const ambil = u => u ? fetch(u, { cache: 'no-store' }).then(r => { if (!r.ok) throw r.status; return r.text() }).then(csv) : Promise.reject('link kosong');
       Promise.allSettled([ambil(RIWAYAT_CSV), ambil(SHEET_CSV)]).then(([rw, s1]) => {
         if (rw.status === 'fulfilled') terapRiwayat(rw.value); else if (RIWAYAT_CSV) console.warn('Tab Riwayat tidak terbaca, memakai angka bawaan:', rw.reason);
-        if (s1.status === 'fulfilled') terap(s1.value); else { if (SHEET_CSV) console.warn('Google Sheets tidak terbaca, memakai angka bawaan:', s1.reason); if (rw.status === 'fulfilled') { stat(); draw(); sak() } }
+        if (s1.status === 'fulfilled') terap(s1.value); else if (SHEET_CSV) console.warn('Google Sheets tidak terbaca, memakai angka bawaan:', s1.reason);
+        stat(); draw(); sak(); rip()
       });
     }
   </script>
