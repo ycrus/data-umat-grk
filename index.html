@@ -11,7 +11,7 @@
   <link rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Marcellus&display=swap">
   <style>
-    /* Ide: jendela mawar gereja, sembilan kaca = sembilan wilayah. Merah anggur dominan, biru kaca pendamping, emas aksen. */
+    /* Ide: jendela mawar gereja, satu kaca = satu wilayah (daftar dari tab Riwayat). Merah anggur dominan, biru kaca pendamping, emas aksen. */
     :root {
       color-scheme: light dark;
       --bg: light-dark(#fff, #1b0d13);
@@ -328,7 +328,7 @@
         <p>Setiap kaca pada jendela ini adalah satu wilayah. Makin luas kacanya, makin banyak umatnya. Sentuh untuk
           melihat datanya.</p>
       </div>
-      <svg id="rose" viewBox="0 0 400 400" role="group" aria-label="Jumlah umat di sembilan wilayah"></svg>
+      <svg id="rose" viewBox="0 0 400 400" role="group" aria-label="Jumlah umat per wilayah"></svg>
       <dl class="figs" id="figs"></dl>
     </div>
   </header>
@@ -730,13 +730,15 @@
       const kata = x => ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh'][x] || String(x);
       const add = f => W.map(f).reduce((a, b) => a.map((x, i) => x + b[i]));
       const all = ['Seluruh paroki', add(w => w[1]), add(w => w[2]), sum(W.map(w => w[3])), sum(W.map(w => w[4])), sum(W.map(w => w[5]))];
+      const hitungAll = () => all.splice(1, 5, add(w => w[1]), add(w => w[2]), sum(W.map(w => w[3])), sum(W.map(w => w[4])), sum(W.map(w => w[5])));
       let sel = -1, tab = 'Baptis';
       const bars = (rows, tot) => { const m = Math.max(...rows.map(r => r[1])); return rows.map(r => `<div class="row"><span>${esc(r[0])}</span><span class="t"><i style="width:${r[1] / m * 100}%"></i></span><b>${n(r[1])}${tot ? `<small>${pc(r[1] / tot, r[1] / tot < .01 ? 1 : 0)}</small>` : ''}</b></div>`).join('') };
 
       function rose() {
+        $('rose').setAttribute('aria-label', `Jumlah umat di ${kata(W.length)} wilayah`);
         const k = (184 ** 2 - 52 ** 2) / Math.max(...W.map(w => w[1][L()])), gl = ['#f4bd4f', '#f08ba6', '#7fcbe0'], pt = (r, a) => (200 + r * Math.sin(a)).toFixed(1) + ' ' + (200 - r * Math.cos(a)).toFixed(1);
         $('rose').innerHTML = '<circle cx="200" cy="200" r="196" fill="#4a0a21" stroke="#a14a6b" stroke-width="3"/>' + W.map((w, i) => {
-          const a = i * 2 * Math.PI / 9 - .333, b = a + .666, m = (a + b) / 2, r = Math.sqrt(52 ** 2 + k * w[1][L()]), l = r - 24 - 18 * Math.abs(Math.sin(m)), x = 200 + l * Math.sin(m), y = 200 - l * Math.cos(m);
+          const st = 2 * Math.PI / W.length, a = i * st - st * .477, b = a + st * .954, m = (a + b) / 2, r = Math.sqrt(52 ** 2 + k * w[1][L()]), l = r - 24 - 18 * Math.abs(Math.sin(m)), x = 200 + l * Math.sin(m), y = 200 - l * Math.cos(m);
           return `<g role="button" tabindex="0" data-i="${i}" aria-pressed="${sel === i}" aria-label="${esc(w[0])}, ${n(w[1][L()])} umat" opacity="${sel < 0 || sel === i ? 1 : .5}"><path d="M${pt(52, a)}L${pt(r, a)}A${r} ${r} 0 0 1 ${pt(r, b)}L${pt(52, b)}A52 52 0 0 0 ${pt(52, a)}Z" fill="${gl[i % 3]}" stroke="#4a0a21" stroke-width="2"/><text x="${x}" y="${y}" font-size="13">${esc(short(w))}</text><text x="${x}" y="${y + 18}" font-size="17">${n(w[1][L()])}</text></g>`
         }).join('')
           + `<circle cx="200" cy="200" r="46" fill="#fff"/><text x="200" y="204" font-size="25">${n((W[sel] || all)[1][L()])}</text><text x="200" y="222" font-size="13">umat</text>`
@@ -770,8 +772,10 @@
         $('sakP').textContent = `Seluruh paroki. Angka ${Y[l5]} sampai ${tglP()}.`;
         const m = Math.max(...W.map(q => q[1][l5]));
         $('wilL').innerHTML = W.map((q, i) => [q, i]).sort((a, b) => b[0][1][l5] - a[0][1][l5]).map(([q, i]) => { const c = q[1][l4] - q[1][0]; return `<button type="button" class="row" data-i="${i}" aria-pressed="${sel === i}"><span>${esc(q[0])}</span><span class="t"><i style="width:${q[1][l5] / m * 100}%"></i></span><b>${n(q[1][l5])}<small>${c < 0 ? 'turun' : 'naik'} ${Math.abs(c)} (${pc(Math.abs(c) / q[1][0], 1)})</small></b></button>` }).join('');
-        $('umurP').textContent = nm + ', tahun ' + Y[l5] + '.'; $('umurL').innerHTML = bars(D.umur.map((u, i) => [u, w[2][i]]), sum(w[2]));
-        $('genP').textContent = nm + ', tahun ' + Y[l5] + '.'; $('genL').innerHTML = bars([['Wanita', w[4]], ['Pria', w[3]]], w[3] + w[4]);
+        $('umurP').textContent = nm + ', tahun ' + Y[l5] + '.'; $('genP').textContent = nm + ', tahun ' + Y[l5] + '.';
+        const kosong = '<p class="note">Data untuk wilayah ini belum tersedia.</p>';
+        $('umurL').innerHTML = w.baru ? kosong : bars(D.umur.map((u, i) => [u, w[2][i]]), sum(w[2]));
+        $('genL').innerHTML = w.baru ? kosong : bars([['Wanita', w[4]], ['Pria', w[3]]], w[3] + w[4]);
       }
       function rip() {
         const r = D.rip, m = Math.max(...r); $('ripH').textContent = n(sum(r)) + ' umat telah mendahului kita sejak ' + Y[0];
@@ -859,7 +863,17 @@
             W.forEach(w => w[1] = ulang(w[1], () => 0));
             Object.values(sk).forEach(s => s.v = ulang(s.v, () => [0, 0]));
             D.rip = ulang(D.rip, () => 0); Y = ny;
-            for (const r of uw) { const w = W.find(w => w[0] === (r[0] || '').trim()); if (w) kol.forEach(([y, c], i) => { const q = num(r[c]); if (q != null) w[1][i] = q }) }
+            // Daftar wilayah = baris di bawah judul "Wilayah" (A5 ke bawah) sampai baris Total atau baris kosong.
+            const daftar = [];
+            for (const r of uw.slice(uw.indexOf(hj) + 1)) { const nm = (r[0] || '').trim(); if (!nm || /^total$/i.test(nm)) break; daftar.push(r) }
+            if (daftar.length) {
+              const baru = daftar.map(r => {
+                const nm = r[0].trim(), lama = W.find(w => w[0] === nm);
+                const w = lama ? lama.slice() : Object.assign([nm, ny.map(() => 0), D.umur.map(() => 0), 0, 0, 0], { baru: true });
+                w[1] = w[1].slice(); kol.forEach(([y, c], i) => { const q = num(r[c]); if (q != null) w[1][i] = q }); return w
+              });
+              W.splice(0, W.length, ...baru); if (sel >= W.length) sel = -1
+            }
           }
         }
         for (const r of isi['SAKRAMEN PER TAHUN'] || []) {
@@ -870,7 +884,7 @@
           const i = Y.indexOf(num(r[0])), q = num(r[1]); if (i < 0 || q == null) continue; D.rip[i] = q;
           if (i === Y.length - 1) { const m = String(r[2] || '').match(/sampai\s+(\d{1,2}\s+[A-Za-z]+)/i); D.ripSampai = m ? m[1] : '' }
         }
-        all[1] = add(w => w[1])
+        hitungAll()
       }
       const ambil = u => u ? fetch(u, { cache: 'no-store' }).then(r => { if (!r.ok) throw r.status; return r.text() }).then(csv) : Promise.reject('link kosong');
       Promise.allSettled([ambil(RIWAYAT_CSV), ambil(SHEET_CSV)]).then(([rw, s1]) => {
