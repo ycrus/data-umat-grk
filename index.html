@@ -194,6 +194,19 @@
       margin-top: 14px
     }
 
+    .cakup {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      padding: 3px 12px;
+      border: 1.5px solid currentColor;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      opacity: .85
+    }
+
     .draft {
       display: inline-block;
       background: #f4bd4f;
@@ -526,6 +539,7 @@
     </style>
     <section class="band tint" id="sakramen">
       <div class="in">
+        <span class="cakup"></span>
         <h2>Sakramen dari tahun ke tahun</h2>
         <p class="lead" id="sakP"></p>
         <div class="tabs" id="tabs"></div>
@@ -567,6 +581,7 @@
     <section class="band" id="berpulang">
       <div class="in">
         <div>
+          <span class="cakup"></span>
           <h2 id="ripH"></h2>
           <p id="ripP"></p>
           <div id="ripC" style="margin-top:28px;max-width:720px"></div>
@@ -797,7 +812,8 @@
         $('wilP').textContent = `Jumlah umat per wilayah tahun ${Y[l5]}, dengan perubahan dari ${Y[0]} ke ${Y[l4]}.`;
         const turun = W.map(q => [q, (q[1][l4] - q[1][0]) / q[1][0]]).filter(q => q[1] < 0).sort((a, b) => a[1] - b[1]);
         $('wilH').textContent = turun.length > 1 ? `${short(turun[0][0])} dan ${short(turun[1][0])} paling banyak berkurang` : 'Umat per wilayah';
-        $('sakP').textContent = `Seluruh paroki. Angka ${Y[l5]} sampai ${tglP()}.`;
+        $('sakP').textContent = `Angka ${Y[l5]} sampai ${tglP()}.`;
+        document.querySelectorAll('.cakup').forEach(e => e.textContent = sel < 0 ? 'Seluruh paroki' : 'Seluruh paroki · belum tersedia per wilayah');
         const m = Math.max(...W.map(q => q[1][l5]));
         $('wilL').innerHTML = W.map((q, i) => [q, i]).sort((a, b) => b[0][1][l5] - a[0][1][l5]).map(([q, i]) => { const c = q[1][l4] - q[1][0]; return `<button type="button" class="row" data-i="${i}" aria-pressed="${sel === i}"><span>${esc(q[0])}</span><span class="t"><i style="width:${q[1][l5] / m * 100}%"></i></span><b>${n(q[1][l5])}<small>${c < 0 ? 'turun' : 'naik'} ${Math.abs(c)} (${pc(Math.abs(c) / q[1][0], 1)})</small></b></button>` }).join('');
         $('umurP').textContent = nm + ', tahun ' + Y[l5] + '.'; $('genP').textContent = nm + ', tahun ' + Y[l5] + '.';
@@ -807,7 +823,7 @@
       }
       function rip() {
         const r = D.rip, m = Math.max(...r); $('ripH').textContent = n(sum(r)) + ' umat telah mendahului kita sejak ' + Y[0];
-        $('ripP').textContent = `Seluruh paroki, menurut tanggal kematian. Angka ${Y[L()]} sampai ${D.ripSampai || tglP()}.`;
+        $('ripP').textContent = `Menurut tanggal kematian. Angka ${Y[L()]} sampai ${D.ripSampai || tglP()}.`;
         $('ripC').innerHTML = '<div style="display:flex;gap:10px;align-items:flex-end;height:200px">' + r.map((q, i) => `<div style="flex:1;text-align:center"><b>${q}</b><div style="height:${q / m * 150}px;background:#f4bd4f;border-radius:4px 4px 0 0;margin-top:4px"></div><small>${Y[i]}</small></div>`).join('') + '</div>'
       }
       rip();
